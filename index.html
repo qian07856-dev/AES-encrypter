@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AES在线加解密工具 (专业版)</title>
+    <!-- 引入 CryptoJS 库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        input[type="text"], 
+        textarea, 
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+            font-family: monospace;
+        }
+        
+        input[type="text"]:focus, 
+        textarea:focus, 
+        select:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        
+        textarea {
+            height: 100px;
+            resize: vertical;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        
+        #resultOutput {
+            height: 120px;
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .options-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .option-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .radio-label {
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            font-weight: normal;
+            font-size: 14px;
+        }
+        
+        .radio-label input {
+            margin-right: 6px;
+            cursor: pointer;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        
+        .result-btn-group {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 8px;
+        }
+        
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: opacity 0.2s, transform 0.1s;
+            flex: 1;
+        }
+        
+        button:hover {
+            opacity: 0.9;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        .encrypt-btn { background-color: #27ae60; color: white; }
+        .decrypt-btn { background-color: #2980b9; color: white; }
+        .clear-btn { background-color: #e74c3c; color: white; }
+        .generate-btn { background-color: #f39c12; color: white; width: auto; padding: 8px 15px; font-size: 13px; margin-top: 8px;}
+        .copy-btn { background-color: #7f8c8d; color: white; width: auto; padding: 8px 15px; font-size: 13px;}
+        
+        .status-msg {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+        
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border-left: 5px solid #28a745;
+        }
+        
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border-left: 5px solid #dc3545;
+        }
+        
+        .info-box {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #e8f4fc;
+            border-left: 5px solid #3498db;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #2c3e50;
+        }
+        
+        .info-box h3 {
+            margin-top: 0;
+            color: #2980b9;
+            font-size: 16px;
+        }
+        
+        .info-box ul {
+            padding-left: 20px;
+            margin-bottom: 0;
+        }
+
+        .key-hint {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AES 在线加解密工具 (专业版)</h1>
+        
+        <div class="options-row">
+            <div class="option-group form-group">
+                <label for="mode">加密模式:</label>
+                <select id="mode">
+                    <option value="CBC">CBC (推荐 - 最常用)</option>
+                    <option value="ECB">ECB (不推荐 - 安全性低)</option>
+                    <option value="CFB">CFB</option>
+                    <option value="OFB">OFB</option>
+                    <option value="CTR">CTR</option>
+                </select>
+            </div>
+            
+            <div class="option-group form-group">
+                <label>密钥长度:</label>
+                <div class="radio-group">
+                    <label class="radio-label"><input type="radio" name="keyLength" value="128" checked> 128位</label>
+                    <label class="radio-label"><input type="radio" name="keyLength" value="192"> 192位</label>
+                    <label class="radio-label"><input type="radio" name="keyLength" value="256"> 256位</label>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>输出编码格式:</label>
+            <div class="radio-group">
+                <label class="radio-label"><input type="radio" name="outputEncoding" value="base64" checked> Base64 (默认)</label>
+                <label class="radio-label"><input type="radio" name="outputEncoding" value="hex"> 十六进制 (Hex)</label>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="key">密钥 (Key):</label>
+            <textarea id="key" placeholder="请输入密钥。若长度不足会自动补齐，过长会截断。"></textarea>
+            <div class="key-hint">当前设定长度要求: <span id="keyLengthInfo">128位 (16字节)</span></div>
+            <button class="generate-btn" onclick="generateRandomKey()">🎲 随机生成密钥</button>
+        </div>
+        
+        <div class="form-group">
+            <label for="iv">偏移量 (IV): <span style="font-weight:normal; color:#7f8c8d; font-size:12px;">(ECB模式不需要)</span></label>
+            <textarea id="iv" placeholder="请输入16字节的偏移量"></textarea>
+            <button class="generate-btn" onclick="generateRandomIV()">🎲 随机生成IV</button>
+        </div>
+        
+        <div class="form-group">
+            <label for="inputText">输入内容:</label>
+            <textarea id="inputText" placeholder="在此输入要加密的明文，或要解密的密文..."></textarea>
+        </div>
+        
+        <div class="btn-group">
+            <button class="encrypt-btn" onclick="process('encrypt')">🔒 加密</button>
+            <button class="decrypt-btn" onclick="process('decrypt')">🔓 解密</button>
+            <button class="clear-btn" onclick="clearAll()">🗑️ 清空</button>
+        </div>
+        
+        <div class="form-group" style="margin-top: 25px;">
+            <label for="resultOutput">结果输出:</label>
+            <textarea id="resultOutput" readonly placeholder="结果将显示在这里..."></textarea>
+            <div class="result-btn-group">
+                <button class="copy-btn" onclick="copyResult()">📋 复制结果</button>
+            </div>
+        </div>
+        
+        <div id="statusMessage" class="status-msg"></div>
+        
+        <div class="info-box">
+            <h3>💡 使用说明 & 常见问题</h3>
+            <ul>
+                <li><strong>真实算法:</strong> 本工具使用标准的 <code>CryptoJS</code> 库，确保加密结果与其他编程语言（Java, Python, Go等）兼容。</li>
+                <li><strong>乱码问题:</strong> 如果您看到 `` 或解密失败，通常是因为：<br>
+                    1. <strong>密钥或IV不一致:</strong> 加密和解密必须使用完全相同的密钥、IV、模式和填充方式。<br>
+                    2. <strong>编码格式错误:</strong> 如果加密时选了Base64，解密时也必须选Base64。<br>
+                    3. <strong>密文被修改:</strong> 密文中哪怕多一个空格或换行符，都会导致解密失败。</li>
+                <li><strong>ECB模式:</strong> 选择ECB时，IV字段会被忽略。ECB模式安全性较低，仅用于特定兼容场景。</li>
+                <li><strong>密钥长度:</strong> AES-128需要16字节，AES-192需要24字节，AES-256需要32字节。工具会自动处理长度，但建议手动生成符合长度的强密钥。</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 更新密钥长度提示
+        function updateKeyLengthInfo() {
+            const keyLength = document.querySelector('input[name="keyLength"]:checked').value;
+            const byteLen = parseInt(keyLength) / 8;
+            const textMap = {
+                '128': '128位 (16字节)',
+                '192': '192位 (24字节)',
+                '256': '256位 (32字节)'
+            };
+            document.getElementById('keyLengthInfo').textContent = textMap[keyLength];
+        }
+
+        // 生成随机字符串 (作为密钥或IV的原始素材)
+        function generateRandomString(length) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
+            let result = '';
+            const array = new Uint32Array(length);
+            window.crypto.getRandomValues(array);
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(array[i] % chars.length);
+            }
+            return result;
+        }
+
+        // 生成随机密钥
+        function generateRandomKey() {
+            const keyLength = document.querySelector('input[name="keyLength"]:checked').value;
+            const keyLengthInBytes = parseInt(keyLength) / 8;
+            const randomKey = generateRandomString(keyLengthInBytes);
+            document.getElementById('key').value = randomKey;
+            updateKeyLengthInfo();
+            showStatus(`已生成 ${keyLength}位 随机密钥`, 'success');
+        }
+
+        // 生成随机IV (固定16字节)
+        function generateRandomIV() {
+            const randomIV = generateRandomString(16);
+            document.getElementById('iv').value = randomIV;
+            showStatus('已生成随机偏移量 (IV)', 'success');
+        }
+
+        // 核心处理函数
+        function process(action) {
+            const mode = document.getElementById('mode').value;
+            const keyLength = parseInt(document.querySelector('input[name="keyLength"]:checked').value);
+            const outputEncoding = document.querySelector('input[name="outputEncoding"]:checked').value;
+            const keyInput = document.getElementById('key').value;
+            const ivInput = document.getElementById('iv').value;
+            const inputText = document.getElementById('inputText').value;
+            const resultOutput = document.getElementById('resultOutput');
+
+            // 基础验证
+            if (!keyInput) {
+                showStatus('❌ 错误: 请输入密钥', 'error');
+                return;
+            }
+            if (!inputText) {
+                showStatus('❌ 错误: 请输入内容', 'error');
+                return;
+            }
+
+            try {
+                // 1. 处理密钥 (转换为 WordArray)
+                // CryptoJS 会自动处理字符串密钥，但为了精确控制长度，我们手动截取或填充
+                let keyStr = keyInput;
+                const requiredBytes = keyLength / 8;
+                
+                if (keyStr.length < requiredBytes) {
+                    // 如果太短，重复填充直到足够长，然后截取（简单策略）
+                    while (keyStr.length < requiredBytes) {
+                        keyStr += keyInput;
+                    }
+                }
+                keyStr = keyStr.substring(0, requiredBytes);
+                const key = CryptoJS.enc.Utf8.parse(keyStr);
+
+                // 2. 处理 IV
+                let iv = null;
+                if (mode !== 'ECB') {
+                    if (!ivInput) {
+                        showStatus(`❌ 错误: ${mode} 模式需要偏移量 (IV)`, 'error');
+                        return;
+                    }
+                    // IV 固定为 16 字节
+                    let ivStr = ivInput;
+                    if (ivStr.length < 16) {
+                        while (ivStr.length < 16) ivStr += ivInput;
+                    }
+                    ivStr = ivStr.substring(0, 16);
+                    iv = CryptoJS.enc.Utf8.parse(ivStr);
+                }
+
+                // 3. 配置选项
+                const options = {
+                    mode: CryptoJS.mode[mode],
+                    padding: CryptoJS.pad.Pkcs7 // 标准 PKCS7 填充
+                };
+                if (iv) {
+                    options.iv = iv;
+                }
+
+                let result = '';
+
+                if (action === 'encrypt') {
+                    // --- 加密 ---
+                    const encrypted = CryptoJS.AES.encrypt(inputText, key, options);
+                    
+                    if (outputEncoding === 'base64') {
+                        result = encrypted.toString(); // 默认就是 Base64
+                    } else {
+                        result = encrypted.ciphertext.toString(CryptoJS.enc.Hex);
+                    }
+                    
+                    showStatus('✅ 加密成功', 'success');
+
+                } else {
+                    // --- 解密 ---
+                    let ciphertextObj;
+                    
+                    if (outputEncoding === 'base64') {
+                        // 直接传入 Base64 字符串，CryptoJS 能识别
+                        ciphertextObj = encrypted = CryptoJS.AES.decrypt(inputText, key, options);
+                    } else {
+                        // 如果是 Hex，需要先解析成 WordArray，再传入 decrypt
+                        // 注意：decrypt 第一个参数可以是 CipherParams 对象或 WordArray
+                        const ciphertextWordArray = CryptoJS.enc.Hex.parse(inputText);
+                        // 构造一个临时的 CipherParams 对象以便 decrypt 使用
+                        const cipherParams = CryptoJS.lib.CipherParams.create({
+                            ciphertext: ciphertextWordArray
+                        });
+                        ciphertextObj = CryptoJS.AES.decrypt(cipherParams, key, options);
+                    }
+
+                    // 尝试转回 UTF-8 字符串
+                    const decryptedBytes = ciphertextObj;
+                    result = decryptedBytes.toString(CryptoJS.enc.Utf8);
+
+                    if (!result) {
+                        throw new Error("解密结果为空，可能是密钥、IV或模式错误，或者密文已损坏。");
+                    }
+                    
+                    showStatus('✅ 解密成功', 'success');
+                }
+
+                resultOutput.value = result;
+
+            } catch (e) {
+                console.error(e);
+                let msg = e.message;
+                if (msg.includes('Malformed UTF-8')) {
+                    msg = "❌ 解密失败: 数据损坏或密钥/IV/模式不匹配，导致无法转换为有效的文本。";
+                } else if (msg.includes('Invalid')) {
+                    msg = "❌ 格式错误: " + msg;
+                }
+                showStatus(msg, 'error');
+                resultOutput.value = '';
+            }
+        }
+
+        function showStatus(message, type) {
+            const el = document.getElementById('statusMessage');
+            el.textContent = message;
+            el.className = `status-msg status-${type}`;
+            el.style.display = 'block';
+            
+            // 3秒后自动隐藏成功消息，错误消息保留久一点或手动关闭
+            if (type === 'success') {
+                setTimeout(() => {
+                    el.style.display = 'none';
+                }, 3000);
+            }
+        }
+
+        function clearAll() {
+            document.getElementById('key').value = '';
+            document.getElementById('iv').value = '';
+            document.getElementById('inputText').value = '';
+            document.getElementById('resultOutput').value = '';
+            document.getElementById('statusMessage').style.display = 'none';
+        }
+
+        function copyResult() {
+            const resultOutput = document.getElementById('resultOutput');
+            if (resultOutput.value) {
+                resultOutput.select();
+                document.execCommand('copy');
+                // 移动端兼容
+                if (window.getSelection) {
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                }
+                showStatus('📋 结果已复制到剪贴板', 'success');
+            } else {
+                showStatus('⚠️ 没有结果可复制', 'error');
+            }
+        }
+
+        // 初始化事件监听
+        window.onload = function() {
+            // 监听模式变化
+            document.getElementById('mode').addEventListener('change', function() {
+                const mode = this.value;
+                const ivLabel = document.querySelector('label[for="iv"]');
+                const ivInput = document.getElementById('iv');
+                if (mode === 'ECB') {
+                    ivLabel.innerHTML = '偏移量 (IV): <span style="font-weight:normal; color:#999; font-size:12px;">(ECB模式不需要，已忽略)</span>';
+                    ivInput.disabled = true;
+                    ivInput.placeholder = "ECB模式无需此项";
+                    ivInput.style.backgroundColor = "#eee";
+                } else {
+                    ivLabel.innerHTML = '偏移量 (IV): <span style="font-weight:normal; color:#7f8c8d; font-size:12px;">(必需，16字节)</span>';
+                    ivInput.disabled = false;
+                    ivInput.placeholder = "请输入16字节的偏移量";
+                    ivInput.style.backgroundColor = "#fff";
+                }
+            });
+
+            // 监听密钥长度变化
+            document.querySelectorAll('input[name="keyLength"]').forEach(radio => {
+                radio.addEventListener('change', updateKeyLengthInfo);
+            });
+
+            // 初始化
+            updateKeyLengthInfo();
+            // 触发一次 mode change 以设置初始状态
+            document.getElementById('mode').dispatchEvent(new Event('change'));
+        };
+    </script>
+</body>
+</html>
